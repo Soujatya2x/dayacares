@@ -1,10 +1,9 @@
-import type { RowDataPacket } from "mysql2/promise";
 import type {
   AccountStatus,
+  BillingBoardResponse,
   CareRecipientFormResponse,
   CareRecipientRegistration,
   CareTeamPerson,
-  BillingBoardResponse,
   CreateCareRecipientResponse,
   CreateDirectoryUserRequest,
   CreateDirectoryUserResponse,
@@ -14,15 +13,16 @@ import type {
   CustomerProfile,
   CustomerSummary,
   DeviceToken,
+  DirectoryUser,
   EmergencyContact,
   FamilyMapping,
-  InvoiceStatus,
-  LoginResponse,
   HealthVisitLog,
   HomeVisitSummary,
+  InvoiceStatus,
+  LoginResponse,
   MedicalHistory,
-  QualitativeObservations,
   MembershipInvoice,
+  QualitativeObservations,
   RoutedMember,
   RoutingBoardResponse,
   SosIncident,
@@ -41,14 +41,14 @@ import type {
   VisitType,
   VitalsPayload,
   WorkerSummary,
-  DirectoryUser,
 } from "@daya/shared";
-import { USER_ROLES, gstSplit, monthlyFeeForPlan, currentPeriodLabel } from "@daya/shared";
-import { centreDateStamp, centreNowWallClock } from "./timezone";
+import { USER_ROLES, currentPeriodLabel, gstSplit, monthlyFeeForPlan } from "@daya/shared";
+import type { RowDataPacket } from "mysql2/promise";
 import { randomUUID } from "node:crypto";
-import { DuplicateKeyError, isDuplicateKeyError, pool } from "./mysql";
 import { HttpError } from "./http";
+import { DuplicateKeyError, isDuplicateKeyError, pool } from "./mysql";
 import { defaultLoginPassword, hashPassword, verifyPassword } from "./password";
+import { centreDateStamp, centreNowWallClock } from "./timezone";
 
 interface UserRow extends RowDataPacket {
   user_id: string;
@@ -244,7 +244,7 @@ export async function loginUser(username: string, password: string): Promise<Log
     });
   }
   if (user.account_status === "BLOCKED") {
-    throw new HttpError(403, "This account is blocked. Ask the centre to unblock it.");
+    throw new HttpError(403, "This account is blocked. Ask the center to unblock it.");
   }
   return {
     token: user.cognito_sub.startsWith("demo:") ? user.cognito_sub : `demo:${user.username ?? username.trim()}`,

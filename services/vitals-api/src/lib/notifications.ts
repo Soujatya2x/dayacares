@@ -1,4 +1,3 @@
-import type { RowDataPacket } from "mysql2/promise";
 import type {
   AppNotification,
   HealthVisitLog,
@@ -7,6 +6,7 @@ import type {
   SosIncident,
 } from "@daya/shared";
 import { buildFamilyVisitMessage, deriveVisitAlert } from "@daya/shared";
+import type { RowDataPacket } from "mysql2/promise";
 import {
   getCustomer,
   getFamilyMappings,
@@ -15,6 +15,7 @@ import {
   listRecentVisitLogs,
 } from "./db";
 import { HttpError } from "./http";
+import type { InterestRequestRecord } from "./interest";
 import { pool } from "./mysql";
 
 interface NotificationRow extends RowDataPacket {
@@ -23,7 +24,7 @@ interface NotificationRow extends RowDataPacket {
   kind: NotificationKind;
   title: string;
   body: string;
-  related_type: "SOS" | "VISIT" | "INVOICE" | null;
+  related_type: "SOS" | "VISIT" | "INVOICE" | "INTEREST" | null;
   related_id: string | null;
   customer_id: string | null;
   read_at: Date | string | null;
@@ -39,7 +40,7 @@ function mysqlDate(value: string): string {
   return new Date(value).toISOString().slice(0, 23).replace("T", " ");
 }
 
-function hrefFor(relatedType?: "SOS" | "VISIT" | "INVOICE" | null, relatedId?: string | null): string | undefined {
+function hrefFor(relatedType?: "SOS" | "VISIT" | "INVOICE"| "INTEREST" | null, relatedId?: string | null): string | undefined {
   if (relatedType === "VISIT" && relatedId) return `/visits/${relatedId}`;
   if (relatedType === "SOS") return "/admin/emergencies";
   if (relatedType === "INVOICE") return "/admin/billing";
@@ -109,7 +110,7 @@ async function insertNotification(input: {
   kind: NotificationKind;
   title: string;
   body: string;
-  relatedType?: "SOS" | "VISIT" | "INVOICE";
+  relatedType?: "SOS" | "VISIT" | "INVOICE" | "INTEREST";
   relatedId?: string;
   customerId?: string;
   createdAt?: string;
@@ -287,4 +288,31 @@ export async function markNotificationRead(userId: string, notificationId: strin
     );
   }
   return getNotificationForUser(userId, notificationId);
+}
+
+export async function notifyInterestSubmitted(interest: InterestRequestRecord): Promise<void> {
+  const recipients = await recipientIdsForCustomer(); // no customer given, so admins only
+  const body = [
+    interest.registrant_name,
+    `Phone: ${interest.phone_number}`,
+    interest.email ? `Email: ${interest.email}` : undefined,
+    `For: ${interest.recipient_name} (${interest.relation})`,
+    `Address: ${interest.address}`,
+    interest.comments ? `Note: ${interest.comments}` : undefined,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  await Promise.all(
+    recipients.map((userId) =>
+      insertNotification({
+        userId,
+        kind: "INTEREST",
+        title: `New interest from ${interest.registrant_name} for ${interest.recipient_name}`,
+        body,
+        relatedType: "INTEREST",
+        relatedId: interest.interest_id,
+      }),
+    ),
+  );
 }

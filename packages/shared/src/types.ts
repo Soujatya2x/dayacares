@@ -327,6 +327,7 @@ export interface CareRecipientRegistration {
     hobby?: string;
     address: string;
     landmark?: string;
+    pin_code?: string;
   };
   emergency: {
     primary: RegistrationContact;
@@ -341,6 +342,7 @@ export interface CareRecipientRegistration {
     mobility?: string;
     allergies?: string;
     medications?: string;
+    medication_list?: MedicationEntry[];
     regular_supervision?: boolean;
     physiotherapy?: boolean;
     aaya?: boolean;
@@ -368,6 +370,12 @@ export interface CareRecipientRegistration {
     documents: string[];
     assign_worker_id?: string;
   };
+}
+
+export interface MedicationEntry {
+  name: string;
+  dose: string;
+  frequency: string;
 }
 
 export interface CreateCareRecipientRequest {
@@ -444,7 +452,7 @@ export interface UpdateOwnProfileRequest {
   address?: string;
 }
 
-export const NOTIFICATION_KINDS = ["SOS", "VISIT_ALERT", "DUNNING"] as const;
+export const NOTIFICATION_KINDS = ["SOS", "VISIT_ALERT", "DUNNING", "INTEREST"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface AppNotification {
@@ -452,7 +460,7 @@ export interface AppNotification {
   kind: NotificationKind;
   title: string;
   body: string;
-  related_type?: "SOS" | "VISIT" | "INVOICE";
+  related_type?: "SOS" | "VISIT" | "INVOICE" | "INTEREST";
   related_id?: string;
   customer_id?: string;
   href?: string;
@@ -714,4 +722,34 @@ export interface ReportFormInfo {
 
 export interface ListReportFormsResponse {
   forms: ReportFormInfo[];
+}
+
+export interface CreateInterestRequest {
+  registrant_name: string;
+  phone_number: string;
+  email?: string;
+  address: string;
+  recipient_name: string;
+  relation: string;
+  comments?: string;
+}
+
+export interface InterestRecipient {
+  recipient_name: string;
+  relation: string;
+}
+
+// What the Interested page sends: one visitor, one or more people who need care.
+export interface CreateInterestSubmission {
+  registrant_name: string;
+  phone_number: string;
+  email?: string;
+  address: string;
+  comments?: string;
+  recipients: InterestRecipient[];
+}
+
+export interface CreateInterestResponse {
+  interest_id: string;
+  interest_ids?: string[];
 }

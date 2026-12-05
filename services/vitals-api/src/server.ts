@@ -2,50 +2,53 @@ import type { APIGatewayProxyEvent, APIGatewayProxyHandler, APIGatewayProxyResul
 import cors from "cors";
 import express, { type Request, type Response } from "express";
 import { config } from "./config";
-import { handler as createHealthVisitLog } from "./handlers/createHealthVisitLog";
-import { handler as updateHealthVisitLog } from "./handlers/updateHealthVisitLog";
-import { handler as getHomeSummary } from "./handlers/getHomeSummary";
-import { handler as createCareRecipient } from "./handlers/createCareRecipient";
-import { getHandler as getCareRecipientForm, patchHandler as updateCareRecipient } from "./handlers/updateCareRecipient";
-import { getCustomerHandler, listCustomersHandler } from "./handlers/listCustomers";
-import { handler as listWorkers } from "./handlers/listWorkers";
-import { handler as listUsers } from "./handlers/listUsers";
-import { handler as createDirectoryUser } from "./handlers/createDirectoryUser";
-import { handler as updateDirectoryUser } from "./handlers/updateDirectoryUser";
-import { handler as deleteDirectoryUser } from "./handlers/deleteDirectoryUser";
-import { handler as getHealthVisitLog } from "./handlers/getHealthVisitLog";
-import { handler as listHealthVisitLogs } from "./handlers/listHealthVisitLogs";
-import { handler as getRoutingBoard } from "./handlers/getRoutingBoard";
 import { handler as assignWorker } from "./handlers/assignWorker";
-import { handler as unassignWorker } from "./handlers/unassignWorker";
-import { handler as listSchedules } from "./handlers/listSchedules";
-import { handler as createSchedule } from "./handlers/createSchedule";
-import { handler as generatePlanWeek } from "./handlers/generatePlanWeek";
-import { handler as updateSchedule } from "./handlers/updateSchedule";
-import { handler as setPrimaryWorker } from "./handlers/setPrimaryWorker";
-import { csvHandler as downloadOpsReport, jsonHandler as getOpsReport } from "./handlers/getOpsReport";
-import { handler as sendDunning } from "./handlers/sendDunning";
-import { handler as getBillingBoard } from "./handlers/getBillingBoard";
+import { handler as createCareRecipient } from "./handlers/createCareRecipient";
+import { handler as createDirectoryUser } from "./handlers/createDirectoryUser";
+import { handler as createHealthVisitLog } from "./handlers/createHealthVisitLog";
+import { handler as createInterest } from "./handlers/createInterest";
 import { handler as createInvoice } from "./handlers/createInvoice";
-import { handler as updateInvoice } from "./handlers/updateInvoice";
-import { handler as updateSubscription } from "./handlers/updateSubscription";
-import { handler as listSos } from "./handlers/listSos";
+import { handler as createSchedule } from "./handlers/createSchedule";
 import { handler as createSos } from "./handlers/createSos";
-import { handler as updateSos } from "./handlers/updateSos";
-import { handler as login } from "./handlers/login";
-import { handler as getMe } from "./handlers/getMe";
-import { handler as updateMe } from "./handlers/updateMe";
-import { handler as listNotifications } from "./handlers/listNotifications";
-import { handler as getNotification } from "./handlers/getNotification";
-import { handler as updateNotification } from "./handlers/updateNotification";
+import { handler as deleteDirectoryUser } from "./handlers/deleteDirectoryUser";
 import { blankForm, filledForm, listForms } from "./handlers/downloadForm";
+import { handler as generatePlanWeek } from "./handlers/generatePlanWeek";
+import { handler as getBillingBoard } from "./handlers/getBillingBoard";
+import { handler as getHealthVisitLog } from "./handlers/getHealthVisitLog";
+import { handler as getHomeSummary } from "./handlers/getHomeSummary";
+import { handler as getMe } from "./handlers/getMe";
+import { handler as getNotification } from "./handlers/getNotification";
+import { csvHandler as downloadOpsReport, jsonHandler as getOpsReport } from "./handlers/getOpsReport";
+import { handler as getRoutingBoard } from "./handlers/getRoutingBoard";
+import { getCustomerHandler, listCustomersHandler } from "./handlers/listCustomers";
+import { handler as listHealthVisitLogs } from "./handlers/listHealthVisitLogs";
+import { handler as listNotifications } from "./handlers/listNotifications";
+import { handler as listSchedules } from "./handlers/listSchedules";
+import { handler as listSos } from "./handlers/listSos";
+import { handler as listUsers } from "./handlers/listUsers";
+import { handler as listWorkers } from "./handlers/listWorkers";
+import { handler as login } from "./handlers/login";
+import { handler as sendDunning } from "./handlers/sendDunning";
+import { handler as setPrimaryWorker } from "./handlers/setPrimaryWorker";
+import { handler as unassignWorker } from "./handlers/unassignWorker";
+import { getHandler as getCareRecipientForm, patchHandler as updateCareRecipient } from "./handlers/updateCareRecipient";
+import { handler as updateDirectoryUser } from "./handlers/updateDirectoryUser";
+import { handler as updateHealthVisitLog } from "./handlers/updateHealthVisitLog";
+import { handler as updateInvoice } from "./handlers/updateInvoice";
+import { handler as updateMe } from "./handlers/updateMe";
+import { handler as updateNotification } from "./handlers/updateNotification";
+import { handler as updateSchedule } from "./handlers/updateSchedule";
+import { handler as updateSos } from "./handlers/updateSos";
+import { handler as updateSubscription } from "./handlers/updateSubscription";
 import { requireCaller } from "./lib/auth";
 import { backfillDefaultPasswords, getInvoice } from "./lib/db";
 import { HttpError } from "./lib/http";
+import { ensureInterestTable } from "./lib/interest";
 import { pingDatabase, pool } from "./lib/mysql";
 import { backfillNotifications, ensureNotificationsTable } from "./lib/notifications";
 import { ensureOpsHardening } from "./lib/opsHardening";
 import { buildReceiptPdf } from "./lib/pdfForms";
+
 
 const app = express();
 app.use(cors());
@@ -120,6 +123,11 @@ async function send(res: Response, result: APIGatewayProxyResult) {
 
 app.post("/auth/login", async (req, res) => {
   await send(res, await invoke(login, toEvent(req)));
+});
+
+// Public: used by the "Interested" page on the landing screen (no login).
+app.post("/interest", async (req, res) => {
+  await send(res, await invoke(createInterest, toEvent(req)));
 });
 
 app.get("/health", async (_req, res) => {
@@ -391,6 +399,7 @@ const server = app.listen(config.port, async () => {
       console.log(`Set the default login password on ${hashed} existing MySQL users.`);
     }
     await ensureNotificationsTable();
+    await ensureInterestTable();
     await ensureOpsHardening();
     const seeded = await backfillNotifications();
     if (seeded) {
