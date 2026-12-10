@@ -457,6 +457,8 @@ export function RegisterCareRecipientWizard() {
   const mutation = useMutation({
     mutationFn: () => {
       const payload = cleanForm(form);
+      // Lets the server mark the "Interested" lead as joined once this member is saved.
+      if (interestId && !editingId) payload.interest_id = interestId;
       return editingId ? updateCareRecipient(editingId, payload) : createCareRecipient(payload);
     },
     onSuccess: (result) => {

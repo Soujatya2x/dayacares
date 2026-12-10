@@ -17,12 +17,16 @@ import { handler as getBillingBoard } from "./handlers/getBillingBoard";
 import { handler as getHealthVisitLog } from "./handlers/getHealthVisitLog";
 import { handler as getHomeSummary } from "./handlers/getHomeSummary";
 import { handler as getMe } from "./handlers/getMe";
+import { handler as forwardInterest } from "./handlers/forwardInterest";
+import { handler as getInterest } from "./handlers/getInterest";
 import { handler as getNotification } from "./handlers/getNotification";
 import { csvHandler as downloadOpsReport, jsonHandler as getOpsReport } from "./handlers/getOpsReport";
 import { handler as getRoutingBoard } from "./handlers/getRoutingBoard";
 import { getCustomerHandler, listCustomersHandler } from "./handlers/listCustomers";
 import { handler as listHealthVisitLogs } from "./handlers/listHealthVisitLogs";
 import { handler as listNotifications } from "./handlers/listNotifications";
+import { handler as pickInterest } from "./handlers/pickInterest";
+import { handler as respondInterest } from "./handlers/respondInterest";
 import { handler as listSchedules } from "./handlers/listSchedules";
 import { handler as listSos } from "./handlers/listSos";
 import { handler as listUsers } from "./handlers/listUsers";
@@ -44,6 +48,7 @@ import { requireCaller } from "./lib/auth";
 import { backfillDefaultPasswords, getInvoice } from "./lib/db";
 import { HttpError } from "./lib/http";
 import { ensureInterestTable } from "./lib/interest";
+import { ensureLeadWorkflow } from "./lib/leads";
 import { pingDatabase, pool } from "./lib/mysql";
 import { backfillNotifications, ensureNotificationsTable } from "./lib/notifications";
 import { ensureOpsHardening } from "./lib/opsHardening";
@@ -164,6 +169,21 @@ app.get("/me", async (req, res) => {
 
 app.patch("/me", async (req, res) => {
   await send(res, await invoke(updateMe, toEvent(req)));
+});
+
+// Interest leads: admin forwards, caregiver picks and reports back.
+for (const [path, fn] of [
+  ["forward", forwardInterest],
+  ["pick", pickInterest],
+  ["respond", respondInterest],
+] as const) {
+  app.post(`/interest/:interestId/${path}`, async (req, res) => {
+    await send(res, await invoke(fn, toEvent(req, { pathParameters: { interestId: req.params.interestId } })));
+  });
+}
+
+app.get("/interest/:interestId", async (req, res) => {
+  await send(res, await invoke(getInterest, toEvent(req, { pathParameters: { interestId: req.params.interestId } })));
 });
 
 app.get("/notifications", async (req, res) => {
@@ -400,6 +420,7 @@ const server = app.listen(config.port, async () => {
     }
     await ensureNotificationsTable();
     await ensureInterestTable();
+    await ensureLeadWorkflow();
     await ensureOpsHardening();
     const seeded = await backfillNotifications();
     if (seeded) {
