@@ -25,7 +25,7 @@ export async function ensureInterestTable(): Promise<void> {
   // The existing notifications table only allows SOS / VISIT_ALERT / DUNNING. Safe to re-run.
   await pool.query(`
     ALTER TABLE user_notifications
-    MODIFY kind ENUM('SOS', 'VISIT_ALERT', 'DUNNING', 'INTEREST') NOT NULL
+    MODIFY kind ENUM('SOS', 'VISIT_ALERT', 'DUNNING', 'INTEREST', 'INTEREST_TASK', 'INTEREST_UPDATE') NOT NULL
   `);
 }
 

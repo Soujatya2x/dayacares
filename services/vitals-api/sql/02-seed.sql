@@ -5,7 +5,7 @@ INSERT IGNORE INTO users (
 ) VALUES
   (
     'user-priya',
-    'caregiver',
+    'priya@caregiver',
     'demo:caregiver',
     'Priya Sen',
     'priya.sen@dayacares.demo',
@@ -16,7 +16,7 @@ INSERT IGNORE INTO users (
   ),
   (
     'user-arjun',
-    'carefamily',
+    'arjun@carefamily',
     'demo:family',
     'Arjun Banerjee',
     'arjun.banerjee@dayacares.demo',
@@ -27,7 +27,7 @@ INSERT IGNORE INTO users (
   ),
   (
     'user-anjali',
-    'carefocus',
+    'anjali@carefocus',
     'demo:customer',
     'Anjali Banerjee',
     'anjali.banerjee@dayacares.demo',
@@ -38,7 +38,7 @@ INSERT IGNORE INTO users (
   ),
   (
     'user-admin',
-    'admin',
+    'manager@admin',
     'demo:admin',
     'Center Manager',
     'center@dayacares.demo',
@@ -46,7 +46,7 @@ INSERT IGNORE INTO users (
     'ADMIN',
     JSON_ARRAY(),
     '2026-01-15 09:00:00.000'
-  ),
+  );
   -- (
   --   'user-ramesh',
   --   'carefocus',

@@ -299,6 +299,8 @@ export interface RegistrationContact {
 }
 
 export interface CareRecipientRegistration {
+  // Optional: the interest lead this registration came from, so it is marked "joined".
+  interest_id?: string;
   office: {
     registration_date?: string;
     service_commences_on?: string;
@@ -442,6 +444,7 @@ export interface UpdateDirectoryUserRequest {
   password?: string;
   account_status?: AccountStatus;
   max_daily_visits?: number;
+  username?: string; // name@role, e.g. rahul@caregiver
 }
 
 export interface UpdateOwnProfileRequest {
@@ -452,7 +455,7 @@ export interface UpdateOwnProfileRequest {
   address?: string;
 }
 
-export const NOTIFICATION_KINDS = ["SOS", "VISIT_ALERT", "DUNNING", "INTEREST"] as const;
+export const NOTIFICATION_KINDS = ["SOS", "VISIT_ALERT", "DUNNING", "INTEREST", "INTEREST_TASK", "INTEREST_UPDATE"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface AppNotification {
@@ -466,7 +469,93 @@ export interface AppNotification {
   href?: string;
   read_at?: string;
   created_at: string;
+  // Present on INTEREST / INTEREST_TASK / INTEREST_UPDATE notifications: live status of the lead.
+  lead?: LeadSummary;
 }
+
+export const LEAD_OUTCOMES = ["REACHED", "NO_ANSWER", "VISITED", "INTERESTED", "NOT_INTERESTED"] as const;
+export type LeadOutcome = (typeof LEAD_OUTCOMES)[number];
+
+export interface LeadAssignee {
+  user_id: string;
+  name: string;
+  seen_at?: string; // when this caregiver opened the task (read receipt)
+  is_owner: boolean;
+}
+
+export interface LeadEvent {
+  event_id: number;
+  event_type: "FORWARDED" | "REASSIGNED" | "PICKED" | "OUTCOME" | "JOINED";
+  actor_name?: string;
+  detail?: string;
+  created_at: string;
+}
+
+export interface LeadSummary {
+  interest_id: string;
+  registrant_name: string;
+  phone_number: string;
+  recipient_name: string;
+  priority: boolean;
+  forwarded_at?: string;
+  owner_id?: string;
+  owner_name?: string;
+  picked_at?: string;
+  outcome?: LeadOutcome;
+  outcome_note?: string;
+  communicated: boolean;
+  communicated_by_name?: string;
+  communicated_at?: string;
+  joined: boolean;
+  joined_by_name?: string;
+  joined_at?: string;
+  assignees: LeadAssignee[];
+}
+
+// Full details of one "Interested" submission (used to pre-fill the member registration form).
+export interface InterestRequestDetail {
+  interest_id: string;
+  registrant_name: string;
+  phone_number: string;
+  email?: string;
+  address: string;
+  recipient_name: string;
+  relation: string;
+  comments?: string;
+  created_at: string;
+}
+
+export interface LeadDetailResponse {
+  interest: InterestRequestDetail;
+  lead: LeadSummary;
+  events: LeadEvent[];
+}
+
+export interface ForwardLeadRequest {
+  caregiver_ids?: string[];
+  all?: boolean; // broadcast to every active caregiver
+  priority?: boolean;
+  note?: string;
+  replace?: boolean; // reassign: drop earlier assignees and clear the owner
+}
+
+export interface RespondLeadRequest {
+  outcome: LeadOutcome;
+  note?: string; // required for NOT_INTERESTED (the feedback)
+}
+
+export type NotificationFilter =
+  | "unread"
+  | "read"
+  | "leads"
+  | "communicated"
+  | "not_communicated"
+  | "joined"
+  | "not_joined"
+  | "picked"
+  | "unpicked"
+  | "priority"
+  | "mine";
 
 export interface ListNotificationsResponse {
   notifications: AppNotification[];
